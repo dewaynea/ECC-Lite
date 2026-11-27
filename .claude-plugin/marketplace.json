@@ -1,0 +1,24 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ecc-lite",
+  "owner": {
+    "name": "Dewayne",
+    "url": "https://github.com/dewaynea"
+  },
+  "description": "ECC-Lite: installs the official ECC (Everything Claude Code) plugin by Affaan Mustafa, pinned to a reviewed commit.",
+  "plugins": [
+    {
+      "name": "ecc",
+      "description": "Official ECC plugin (affaan-m/ECC), pinned to a reviewed commit. Rules are not shipped by plugins; run setup-ecc.sh / setup-ecc.ps1 to add them.",
+      "source": {
+        "source": "github",
+        "repo": "affaan-m/ECC",
+        "sha": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53"
+      },
+      "homepage": "https://ecc.tools",
+      "repository": "https://github.com/affaan-m/ECC",
+      "license": "MIT",
+      "category": "workflow"
+    }
+  ]
+}
