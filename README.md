@@ -58,6 +58,83 @@ Restart `claude` (or run `/reload-plugins`) afterwards.
 * **Teammates:** with `--scope project`, the plugin is enabled in `.claude/settings.json`. Each teammate still runs `claude plugin install ecc@ecc-lite --scope project` once.
 * **Git ignore (optional):** to keep the rules out of your shared repo, add `.claude/rules/ecc/` to `.gitignore`.
 
+## Uninstall
+
+Run from your project root.
+
+**1. Remove the plugin.** Use the scope you installed with (`--scope project` if you used the setup scripts; leave it off for a default user-scope install):
+
+```bash
+claude plugin uninstall ecc@ecc-lite --scope project
+```
+
+Inside Claude Code you can instead run `/plugin`, open the **Installed** tab, select `ecc` and choose **Uninstall**.
+
+**2. Remove the rules** copied by the setup script:
+
+```bash
+rm -rf .claude/rules/ecc          # macOS / Linux
+```
+
+```powershell
+Remove-Item -Recurse -Force .claude\rules\ecc   # Windows
+```
+
+**3. (Optional) Remove the marketplace** if no other project uses it. This also uninstalls every plugin installed from it, on every scope:
+
+```bash
+claude plugin marketplace remove ecc-lite
+```
+
+If you committed `.claude/settings.json` or `.claude/rules/ecc/`, commit the change so teammates get it too. Restart `claude` (or run `/reload-plugins`) afterwards.
+
+## Migrate to full ECC
+
+ECC-Lite is the official ECC plugin pinned to a reviewed commit, plus one rule pack. Moving to full ECC means dropping the pin and/or adding more of ECC. Pick **one** path — ECC warns against stacking the plugin with a full manual install, because duplicates waste context.
+
+**First, remove ECC-Lite's plugin** (keep `.claude/rules/ecc/` if you're going with Path A):
+
+```bash
+claude plugin uninstall ecc@ecc-lite --scope project
+```
+
+### Path A — Official plugin, latest version (recommended)
+
+Same plugin, tracking upstream instead of a pinned commit:
+
+```bash
+claude plugin marketplace add affaan-m/ECC
+claude plugin install ecc@ecc --scope project
+```
+
+Add more rule packs whenever you need them (each one is always-loaded context, so only add stacks you use):
+
+```bash
+git clone --depth 1 https://github.com/affaan-m/ECC /tmp/ECC
+cp -R /tmp/ECC/rules/python /tmp/ECC/rules/react .claude/rules/ecc/   # your stacks
+rm -rf /tmp/ECC
+```
+
+Third-party marketplaces don't auto-update by default. To update later, run `claude plugin update ecc@ecc`, or enable auto-update for `ecc` in `/plugin` → **Marketplaces**.
+
+### Path B — Full manual install (no plugin)
+
+ECC's own installer with every module and the hook runtime. Run from your **project root**. Remove ECC-Lite's rules first — the installer skips files it didn't create, so it won't manage them otherwise:
+
+```bash
+rm -rf .claude/rules/ecc
+git clone https://github.com/affaan-m/ECC.git ~/ECC
+bash ~/ECC/install.sh --target claude-project --profile full --enable-hooks   # this project only
+# or, for every project on this machine:
+# bash ~/ECC/install.sh --profile full --enable-hooks
+```
+
+Add `--dry-run` first to preview what will be written. On Windows use `~\ECC\install.ps1` with the same flags. Replace `--enable-hooks` with `--no-hooks` to skip the hook runtime. Keep the `~/ECC` checkout: to undo the install later, run `node ~/ECC/scripts/ecc.js uninstall --dry-run`, then without `--dry-run`, from the same project root. See ECC's README for profiles (`minimal`, `core`, `full`).
+
+### Going back to ECC-Lite
+
+Uninstall whichever full setup you used (`claude plugin uninstall ecc@ecc --scope project` for Path A, ECC's uninstall command for Path B), then run the ECC-Lite install again.
+
 ## Credits & sources
 
 * **ECC framework & repository:** created and maintained by **Affaan Mustafa** (`affaan-m`) under the MIT License.
