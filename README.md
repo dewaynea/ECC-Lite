@@ -1,93 +1,144 @@
-markdown
-# ECC (Everything Claude Code) Minimal Project Setup
+# ECC-Lite
 
-A lightweight automation script to install **[ECC (formerly Everything Claude Code)](https://github.com)** cleanly into your project without bloating your AI's context window.
+A lightweight way to use **[ECC (formerly Everything Claude Code)](https://github.com/affaan-m/ECC)** in a project without bloating your AI's context window.
 
-Instead of installing all 280+ skills at once, this script installs the official Claude Code plugin and copies only the shared common rules alongside a single language pack into your project's local `.claude/rules/ecc/` folder.
+This repo is a Claude Code **plugin marketplace** that serves the official ECC plugin, pinned to a reviewed commit, plus setup scripts that copy only the shared common rules and a single language pack into your project's `.claude/rules/ecc/` folder (instead of all 280+ skills' worth of rules).
 
 ## Prerequisites
 
 * **Git** installed and available in your terminal.
 * **Claude Code CLI** (`claude`) installed and authenticated.
 
-## Usage
+## Option 1: Install the plugin from this marketplace
 
-Run the command for your operating system directly inside your **project's root directory** (the top-level folder containing your `package.json`, `pyproject.toml`, `go.mod`, or `.git` directory).
+Inside Claude Code:
 
-> **Note:** Change `typescript` in the script below to match your project's primary language (e.g., `python`, `golang`, `rust`, or `java`).
+```text
+/plugin marketplace add dewaynea/ECC-Lite
+/plugin install ecc@ecc-lite
+```
 
-### macOS / Linux (Bash / Zsh)
-
-Save as `setup-ecc.sh`, make it executable (`chmod +x setup-ecc.sh`), and run `./setup-ecc.sh`, or paste directly into your terminal:
+Or from your shell (`--scope project` enables it for this repo only):
 
 ```bash
-#!/usr/bin/env bash
-set -e
+claude plugin marketplace add dewaynea/ECC-Lite
+claude plugin install ecc@ecc-lite --scope project
+```
 
-LANG="typescript"
-TMP_DIR=$(mktemp -d)
+> Claude Code plugins can't ship rules, so this installs ECC's agents, skills, commands and hooks only. Use Option 2 to also get the rules.
 
-echo "1. Cloning official ECC repository..."
-git clone --depth 1 https://github.com.git "$TMP_DIR/ECC"
+## Option 2: One command (plugin + rules)
 
-echo "2. Installing Claude Code plugin..."
-claude plugin marketplace add https://github.com
-claude plugin install ecc@ecc
+Run from your **project's root directory**. Replace `typescript` with your language (`python`, `golang`, `rust`, `java`, `react`, …).
 
-echo "3. Copying common rules and $LANG pack to project..."
-mkdir -p .claude/rules/ecc
-cp -R "$TMP_DIR/ECC/rules/common" .claude/rules/ecc/
-cp -R "$TMP_DIR/ECC/rules/$LANG" .claude/rules/ecc/
+### macOS / Linux
 
-echo "4. Cleaning up temporary clone..."
-rm -rf "$TMP_DIR"
-
-echo "Done! ECC is installed with $LANG rules."
+```bash
+curl -fsSL https://raw.githubusercontent.com/dewaynea/ECC-Lite/main/setup-ecc.sh | bash -s typescript
 ```
 
 ### Windows (PowerShell)
 
-Save as `setup-ecc.ps1` and run `.\setup-ecc.ps1`, or paste directly into PowerShell:
-
 ```powershell
-$ErrorActionPreference = "Stop"
-$Lang = "typescript"
-$TmpDir = Join-Path $env:TEMP ("ecc-" + [guid]::NewGuid().ToString())
-
-Write-Host "1. Cloning official ECC repository..."
-git clone --depth 1 https://github.com.git "$TmpDir\ECC"
-
-Write-Host "2. Installing Claude Code plugin..."
-claude plugin marketplace add https://github.com
-claude plugin install ecc@ecc
-
-Write-Host "3. Copying common rules and $Lang pack to project..."
-New-Item -ItemType Directory -Force -Path ".claude\rules\ecc" | Out-Null
-Copy-Item -Recurse "$TmpDir\ECC\rules\common" ".claude\rules\ecc\"
-Copy-Item -Recurse "$TmpDir\ECC\rules\$Lang" ".claude\rules\ecc\"
-
-Write-Host "4. Cleaning up temporary clone..."
-Remove-Item -Recurse -Force $TmpDir
-
-Write-Host "Done! ECC is installed with $Lang rules."
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/dewaynea/ECC-Lite/main/setup-ecc.ps1))) -Lang typescript
 ```
 
-## Important Notes
+Or download `setup-ecc.sh` / `setup-ecc.ps1` and run `./setup-ecc.sh python` or `.\setup-ecc.ps1 -Lang python`.
 
-* **Security:** Always clone and install exclusively from the official `affaan-m/ECC` repository. Fake mirrors may contain malicious code.
-* **Avoid Stacking:** Do not mix this plugin installation with full manual installation scripts (`install.sh --profile full`), as duplicate configurations waste context tokens.
-* **Git Ignore (Optional):** If you prefer not to commit these rules to your shared repository, add `.claude/rules/ecc/` to your `.gitignore` file.
-* **Interactive Fallback:** If your version of the Claude CLI requires interactive slash commands for plugins, launch `claude` in your project folder and run:
-  ```text
-  /plugin marketplace add https://github.com
-  /plugin install ecc@ecc
-  ```
+Restart `claude` (or run `/reload-plugins`) afterwards.
 
-## Credits & Sources
+## Updating the pinned ECC version
 
-* **ECC Framework & Repository:** Created and maintained by **Affaan Mustafa** (`affaan-m`) under the MIT License.
-  * GitHub Repository: [://github.com](https://github.com)
-  * Official Site: [ecc.tools](https://ecc.tools)
-  * Creator Website: [affaanmustafa.com](https://affaanmustafa.com)
-* **3-Step Low-Footprint Methodology:** Adapted from the walkthrough *"ECC Hit 235,000 Stars in 6 Months — I Installed It to See Why"* by **Hyperautomation Labs**.
-  * YouTube Video: [Watch on YouTube](https://youtube.com)
+`.claude-plugin/marketplace.json` pins ECC to a specific commit `sha`, so users only get versions you have reviewed. To move to a newer ECC release, review the upstream changes, then update the `sha` to the new full 40-character commit hash and push. Users then run `/plugin marketplace update ecc-lite`.
+
+## Important notes
+
+* **Security:** The marketplace points only at the official `affaan-m/ECC` repository. Fake mirrors may contain malicious code.
+* **Avoid stacking:** Don't combine this with ECC's full manual install (`install.sh --profile full`) or the upstream `ecc@ecc` plugin; duplicate configurations waste context tokens.
+* **Teammates:** with `--scope project`, the plugin is enabled in `.claude/settings.json`. Each teammate still runs `claude plugin install ecc@ecc-lite --scope project` once.
+* **Git ignore (optional):** to keep the rules out of your shared repo, add `.claude/rules/ecc/` to `.gitignore`.
+
+## Uninstall
+
+Run from your project root.
+
+**1. Remove the plugin.** Use the scope you installed with (`--scope project` if you used the setup scripts; leave it off for a default user-scope install):
+
+```bash
+claude plugin uninstall ecc@ecc-lite --scope project
+```
+
+Inside Claude Code you can instead run `/plugin`, open the **Installed** tab, select `ecc` and choose **Uninstall**.
+
+**2. Remove the rules** copied by the setup script:
+
+```bash
+rm -rf .claude/rules/ecc          # macOS / Linux
+```
+
+```powershell
+Remove-Item -Recurse -Force .claude\rules\ecc   # Windows
+```
+
+**3. (Optional) Remove the marketplace** if no other project uses it. This also uninstalls every plugin installed from it, on every scope:
+
+```bash
+claude plugin marketplace remove ecc-lite
+```
+
+If you committed `.claude/settings.json` or `.claude/rules/ecc/`, commit the change so teammates get it too. Restart `claude` (or run `/reload-plugins`) afterwards.
+
+## Migrate to full ECC
+
+ECC-Lite is the official ECC plugin pinned to a reviewed commit, plus one rule pack. Moving to full ECC means dropping the pin and/or adding more of ECC. Pick **one** path — ECC warns against stacking the plugin with a full manual install, because duplicates waste context.
+
+**First, remove ECC-Lite's plugin** (keep `.claude/rules/ecc/` if you're going with Path A):
+
+```bash
+claude plugin uninstall ecc@ecc-lite --scope project
+```
+
+### Path A — Official plugin, latest version (recommended)
+
+Same plugin, tracking upstream instead of a pinned commit:
+
+```bash
+claude plugin marketplace add affaan-m/ECC
+claude plugin install ecc@ecc --scope project
+```
+
+Add more rule packs whenever you need them (each one is always-loaded context, so only add stacks you use):
+
+```bash
+git clone --depth 1 https://github.com/affaan-m/ECC /tmp/ECC
+cp -R /tmp/ECC/rules/python /tmp/ECC/rules/react .claude/rules/ecc/   # your stacks
+rm -rf /tmp/ECC
+```
+
+Third-party marketplaces don't auto-update by default. To update later, run `claude plugin update ecc@ecc`, or enable auto-update for `ecc` in `/plugin` → **Marketplaces**.
+
+### Path B — Full manual install (no plugin)
+
+ECC's own installer with every module and the hook runtime. Run from your **project root**. Remove ECC-Lite's rules first — the installer skips files it didn't create, so it won't manage them otherwise:
+
+```bash
+rm -rf .claude/rules/ecc
+git clone https://github.com/affaan-m/ECC.git ~/ECC
+bash ~/ECC/install.sh --target claude-project --profile full --enable-hooks   # this project only
+# or, for every project on this machine:
+# bash ~/ECC/install.sh --profile full --enable-hooks
+```
+
+Add `--dry-run` first to preview what will be written. On Windows use `~\ECC\install.ps1` with the same flags. Replace `--enable-hooks` with `--no-hooks` to skip the hook runtime. Keep the `~/ECC` checkout: to undo the install later, run `node ~/ECC/scripts/ecc.js uninstall --dry-run`, then without `--dry-run`, from the same project root. See ECC's README for profiles (`minimal`, `core`, `full`).
+
+### Going back to ECC-Lite
+
+Uninstall whichever full setup you used (`claude plugin uninstall ecc@ecc --scope project` for Path A, ECC's uninstall command for Path B), then run the ECC-Lite install again.
+
+## Credits & sources
+
+* **ECC framework & repository:** created and maintained by **Affaan Mustafa** (`affaan-m`) under the MIT License.
+  * GitHub: [github.com/affaan-m/ECC](https://github.com/affaan-m/ECC)
+  * Official site: [ecc.tools](https://ecc.tools)
+  * Creator website: [affaanmustafa.com](https://affaanmustafa.com)
+* **Low-footprint methodology:** adapted from the walkthrough *"ECC Hit 235,000 Stars in 6 Months — I Installed It to See Why"* by **Hyperautomation Labs** (YouTube).
