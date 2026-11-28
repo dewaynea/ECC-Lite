@@ -8,6 +8,16 @@ $EccRepo = "https://github.com/affaan-m/ECC"
 $Marketplace = "dewaynea/ECC-Lite"
 $TmpDir = Join-Path $env:TEMP ("ecc-" + [guid]::NewGuid().ToString())
 
+if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
+    $localClaude = Join-Path $HOME ".local\bin"
+    if (Test-Path (Join-Path $localClaude "claude.exe")) { $env:PATH = "$localClaude;$env:PATH" }
+}
+if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
+    Write-Error "The Claude Code CLI ('claude') isn't installed or isn't on your PATH. Install it with: irm https://claude.ai/install.ps1 | iex   then open a new terminal, check 'claude --version', and re-run this script."
+    exit 1
+}
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Error "git is required but not installed."; exit 1 }
+
 try {
     Write-Host "1. Cloning official ECC repository..."
     git clone -q --depth 1 $EccRepo "$TmpDir\ECC"

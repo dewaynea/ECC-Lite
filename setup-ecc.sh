@@ -7,6 +7,21 @@ set -euo pipefail
 ECC_LANG="${1:-typescript}"
 ECC_REPO="https://github.com/affaan-m/ECC"
 MARKETPLACE="dewaynea/ECC-Lite"
+
+# Find the Claude Code CLI (the native installer puts it in ~/.local/bin,
+# which isn't always on PATH in non-interactive shells like `curl | bash`).
+if ! command -v claude >/dev/null 2>&1 && [ -x "$HOME/.local/bin/claude" ]; then
+  export PATH="$HOME/.local/bin:$PATH"
+fi
+if ! command -v claude >/dev/null 2>&1; then
+  echo "Error: the Claude Code CLI ('claude') isn't installed or isn't on your PATH." >&2
+  echo "Install it:   curl -fsSL https://claude.ai/install.sh | bash" >&2
+  echo "Then check:   claude --version   (open a new terminal first)" >&2
+  echo "Then re-run this script." >&2
+  exit 1
+fi
+command -v git >/dev/null 2>&1 || { echo "Error: git is required but not installed." >&2; exit 1; }
+
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
 
