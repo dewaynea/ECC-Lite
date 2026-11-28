@@ -7,7 +7,7 @@ This repo is a Claude Code **plugin marketplace** that serves the official ECC p
 ## Prerequisites
 
 * **Git** installed and available in your terminal.
-* **Claude Code CLI** (`claude`) installed and authenticated.
+* **Claude Code CLI** (`claude`). The setup scripts (Option 2) install it for you with the official installer if it's missing. To opt out, set `ECC_NO_AUTO_INSTALL=1` (or pass `-NoAutoInstall` on Windows). The Claude desktop app and the VS Code extension don't put a `claude` command in your terminal, so you still need the CLI for these commands.
 
 ## Option 1: Install the plugin from this marketplace
 
@@ -45,7 +45,67 @@ curl -fsSL https://raw.githubusercontent.com/dewaynea/ECC-Lite/main/setup-ecc.sh
 
 Or download `setup-ecc.sh` / `setup-ecc.ps1` and run `./setup-ecc.sh python` or `.\setup-ecc.ps1 -Lang python`.
 
-Restart `claude` (or run `/reload-plugins`) afterwards.
+The script:
+1. Finds `claude`, adding `~/.local/bin` to `PATH` for the rest of the run if that's where it is, or installs Claude Code if it's missing.
+2. Installs `ecc@ecc-lite` at project scope, with both plugin options set explicitly, so no "options not yet set" warning appears.
+3. Copies `common` plus your language pack into `.claude/rules/ecc/`.
+
+If Claude Code had to be installed or found in `~/.local/bin`, the script prints the one line to add to your shell profile so `claude` also works in new terminals.
+
+## Load the plugin after installing
+
+| Where you use Claude Code | What to do |
+| :- | :- |
+| Terminal (`claude`) | Restart `claude`, or run `/reload-plugins` in an open session |
+| VS Code extension | Command Palette (`Cmd/Ctrl+Shift+P`) → **Developer: Reload Window** |
+| Desktop app | Start a new session |
+
+## Configuration
+
+The ECC plugin has two options. Both have defaults, and the setup scripts write them explicitly:
+
+| Option | Values | Default | What it does |
+| :- | :- | :- | :- |
+| `hooks_enabled` | `true` / `false` | `true` | Runs ECC's local lifecycle, quality and safety hooks. Set to `false` to keep skills and commands without hook automation |
+| `hook_profile` | `minimal` / `standard` / `strict` | `standard` | How much hook automation runs. Invalid values fall back to `standard` |
+
+**Set them at install time** with environment variables (macOS / Linux) or parameters (Windows):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dewaynea/ECC-Lite/main/setup-ecc.sh | ECC_HOOK_PROFILE=strict bash -s typescript
+```
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/dewaynea/ECC-Lite/main/setup-ecc.ps1))) -Lang typescript -HookProfile strict
+```
+
+Re-running the script with new values updates them.
+
+**Change them later** from any terminal. This also works if you only use the VS Code extension:
+
+```bash
+claude plugin configure ecc@ecc-lite                       # show the current options
+echo '{"hook_profile":"strict"}' | claude plugin configure ecc@ecc-lite --values-stdin
+```
+
+Inside a Claude Code terminal session, `/plugin configure ecc@ecc-lite` does the same.
+
+**Where they're stored:** `~/.claude/settings.json`, under the installed plugin's ID, which is `ecc@ecc-lite` for this marketplace:
+
+```json
+{
+  "pluginConfigs": {
+    "ecc@ecc-lite": {
+      "options": {
+        "hooks_enabled": true,
+        "hook_profile": "standard"
+      }
+    }
+  }
+}
+```
+
+> **Plugin ID:** the key must match the ID you installed: `ecc@ecc-lite` from this marketplace, or `ecc@ecc` from the official `affaan-m/ECC` one. A `pluginConfigs."ecc@ecc"` entry has no effect on an `ecc@ecc-lite` install. To override the options for a single session, without editing settings, ECC also reads the environment variables `ECC_HOOK_PROFILE` and `ECC_HOOKS_ENABLED`. These take priority over the saved options.
 
 ## Updating the pinned ECC version
 
